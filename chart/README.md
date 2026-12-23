@@ -28,7 +28,8 @@ This assumes the `alert-thread-proxy-slack` Secret (key `token`) already exists
 helm install alert-thread-proxy ./chart -n clickstack --create-namespace \
   --set config.slackChannelId=C0123456789 \
   --set config.hyperdxBaseUrl=https://hyperdx.example.com \
-  --set externalSecret.enabled=true
+  --set externalSecret.enabled=true \
+  --set externalSecret.remoteKey=/your/ssm/path/slack-bot-token
 ```
 
 ## Key values
@@ -42,6 +43,7 @@ helm install alert-thread-proxy ./chart -n clickstack --create-namespace \
 | `config.stormThreshold` / `stormWindow` / `reminderInterval` / `threadMaxAge` | `""` | optional; unset → binary defaults (10 / 60s / 30m / 24h) |
 | `slackBotToken.existingSecret` / `.secretKey` | `alert-thread-proxy-slack` / `token` | Secret holding the bot token |
 | `externalSecret.enabled` | `false` | render the ESO `ExternalSecret` |
+| `externalSecret.remoteKey` | `/example/eso/alert-thread-proxy/slack-bot-token` | placeholder; set to your SSM parameter path |
 | `service.port` | `80` | in-cluster webhook port (→ container `:8080`) |
 
 ## Published OCI chart
