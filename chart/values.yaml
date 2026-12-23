@@ -45,7 +45,7 @@ externalSecret:
   secretStoreRef:
     name: aws-parameterstore
     kind: ClusterSecretStore
-  remoteKey: /dobbolab/eso/alert-thread-proxy/slack-bot-token
+  remoteKey: /example/eso/alert-thread-proxy/slack-bot-token
   refreshInterval: 1h
 
 service:
