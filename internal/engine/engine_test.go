@@ -28,7 +28,7 @@ func TestFiringPostsParent(t *testing.T) {
 	f := &slack.Fake{}
 	clk := time.Date(2026, 7, 9, 16, 0, 0, 0, time.UTC)
 	e := New(testCfg(), f, func() time.Time { return clk })
-	if err := e.Handle(firing("a1", "lakshmi")); err != nil {
+	if err := e.Handle(firing("a1", "checkout")); err != nil {
 		t.Fatal(err)
 	}
 	if len(f.Calls) != 1 || f.Calls[0].Method != "post" || f.Calls[0].ThreadTS != "" {

@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-09
 **Status:** Approved (brainstorming)
-**Related:** ClickStack o11y migration (Task 8 — HyperDX Slack alerting). Replaces the retired kube-prometheus-stack Alertmanager → Slack path.
+**Related:** HyperDX Slack alerting. Replaces the Alertmanager → Slack path.
 
 ## Problem
 
@@ -29,7 +29,7 @@ small proxy between HyperDX and Slack that owns the threading state.
 ## Non-goals (v1)
 
 - **Defining the HyperDX alert conditions.** This spec covers only the transport.
-  The actual alerts (the `severity=critical` / `namespace=enshrouded` equivalents)
+  The actual alerts (the `severity=critical` equivalents)
   are a separate follow-on, scriptable via the HyperDX alerts API once the proxy
   exists. They carry their own design (which searches, thresholds, windows).
 - **Enrichment beyond a deep-link.** No HyperDX alerts-API lookups and no direct
@@ -53,10 +53,10 @@ HyperDX alert ──(generic webhook, JSON)──▶ alert-thread-proxy (Go, 1 r
   so the Deployment is pinned to one replica and `Recreate` (never two at once).
 - **Two repos.** The Go service (`Dockerfile`, source, CI, image push) lives in
   `dobbo-ca/containers/alert-thread-proxy` → `ghcr.io/dobbo-ca/containers/alert-thread-proxy`.
-  The Kubernetes manifests live here in `k8s-dobbolab` (`gitops/apps/`).
+  The Kubernetes manifests live in a separate GitOps repo.
 - **Namespace `clickstack`**, co-located with HyperDX and the OTel gateway.
 - **Language Go** — static binary, tiny scratch/distroless image, matches the
-  org's existing service (lakshmi). HTTP server + timers + Slack client are all
+  org's existing service. HTTP server + timers + Slack client are all
   well-served by the stdlib + `slack-go` (or raw `net/http` to the Slack API).
 
 ## Components
@@ -140,8 +140,8 @@ restart-resilience is ever wanted; the state interface is written to allow it.
 
 ## Config + secrets
 
-- **ESO `ExternalSecret`** (mirrors `gitops/apps/eso-alertmanager-slack.yaml`) →
-  Slack **bot token** from SSM `/dobbolab/eso/alert-thread-proxy/slack-bot-token`
+- **ESO `ExternalSecret`** →
+  Slack **bot token** from SSM `<prefix>/alert-thread-proxy/slack-bot-token`
   into a Secret the Deployment mounts as env.
 - **Env / config:**
   - `SLACK_BOT_TOKEN` (from ESO secret)
@@ -152,9 +152,9 @@ restart-resilience is ever wanted; the state interface is written to allow it.
 - **Slack app:** a bot user with `chat:write` (and `chat:write.customize` if we
   set username/icon), added to the target channel. Token stored in SSM.
 
-## Deployment (this repo)
+## Deployment
 
-Raw manifests in `gitops/apps/` (following `ddns-updater.yaml` / `lakshmi.yaml`):
+Raw manifests:
 - `Deployment` (replicas 1, `Recreate`, the ghcr image, env from the ESO secret,
   `/healthz` probe, small resource requests).
 - `Service` (ClusterIP :80 → container port) — HyperDX POSTs here in-cluster.
@@ -170,7 +170,7 @@ webhook body is templatable, we front-load fields there and keep the parser thin
 ## Error handling
 
 - Slack call fails → bounded retry (3× exponential backoff); then log + drop
-  (homelab: never block ingest on Slack).
+  (never block ingest on Slack).
 - Ingest acks `200` fast and processes on the state machine's goroutine so HyperDX
   doesn't time out or retry-storm us.
 - Malformed / unparseable payload → log + `400`, no crash.

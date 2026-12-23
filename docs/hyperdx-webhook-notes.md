@@ -1,6 +1,6 @@
 # HyperDX generic-webhook contract — SOURCE-CONFIRMED
 
-Status: **SOURCE-CONFIRMED**, not the plan's assumed schema. Read directly from
+Status: **SOURCE-CONFIRMED**, not an assumed schema. Read directly from
 `hyperdxio/hyperdx` (OSS repo), commit `c29d0df23b800d9837eebb700ee928cd61613b07`
 (main, 2026-07-09):
 
@@ -14,7 +14,7 @@ Status: **SOURCE-CONFIRMED**, not the plan's assumed schema. Read directly from
 
 ## Key finding: there is no fixed JSON schema
 
-Unlike the plan's assumption (`alertId`, `title`, `status`, `group`, `severity`,
+Unlike the earlier assumption (`alertId`, `title`, `status`, `group`, `severity`,
 `url`, `timestamp` as a body HyperDX unilaterally sends), HyperDX's "webhook"
 alert channel (`WebhookService.Generic` / `WebhookService.IncidentIO`) does **not**
 dictate a JSON body. The operator configures a **Handlebars template string**
@@ -53,23 +53,23 @@ template we are pinning as the contract, built only from the variables above:
 }
 ```
 
-**Action for Task 12** (k8s-dobbolab repo, out of scope here): when creating the
+**Deployment note:** when creating the
 HyperDX webhook channel, set its body to exactly this template. If it's ever
 configured differently, `docs/hyperdx-webhook-sample.json` and this file are
 stale and must be updated together with `internal/parse/parse.go`.
 
-## Field-by-field (per the brief's checklist)
+## Field-by-field
 
 - **Alert identity**: no raw alert ID is ever passed to the template. Use
   `eventId` as the stable identity/thread key — it's a deterministic hash of
   `alertId + channel + group` (same alert+group always produces the same
   `eventId`, across both the firing and resolved sends), so it's exactly what
-  Task 4 (thread-key derivation) needs.
+  thread-key derivation needs.
 - **Firing vs. resolved state**: field `state`, values are the `AlertState`
   enum (`packages/api/src/models/alert.ts`): `ALERT | DISABLED |
   INSUFFICIENT_DATA | OK | PENDING`. Confirmed via `checkAlerts/index.ts` that
   **only `ALERT` (firing) and `OK` (resolved) are ever sent to a webhook** —
-  `isAlertResolved(state) = state === AlertState.OK`. `mapState` (Task 3) only
+  `isAlertResolved(state) = state === AlertState.OK`. `mapState` only
   needs to handle those two string values; treat anything else as unknown/error.
 - **Grouping**: no separate structured field. If the alert has a `groupBy`,
   the group value is interpolated into free text inside `body` (e.g. `Group:
@@ -98,12 +98,12 @@ Two shapes depending on alert source (`AlertSource.SAVED_SEARCH` vs.
 
 `docs/hyperdx-webhook-sample.json` uses the saved-search shape, since
 log-alert-driven Slack threads are the primary use case here; the dashboard-tile
-shape is documented above for completeness in case Task 3 needs to accept both.
+shape is documented above for completeness in case the parser needs to accept both.
 
 ## Reconciliation point
 
-`internal/parse/parse.go`'s `hyperdxPayload` struct + `mapState` switch (Task 3)
+`internal/parse/parse.go`'s `hyperdxPayload` struct + `mapState` switch
 is the single place to update if:
-- the webhook body template configured in HyperDX (Task 12) changes, or
+- the webhook body template configured in HyperDX changes, or
 - a live HyperDX instance is later found to behave differently than this
   source read of `main` (e.g. after a HyperDX upgrade changes `template.ts`).

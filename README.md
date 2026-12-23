@@ -18,18 +18,12 @@ HyperDX alert ──(generic webhook)──▶ alert-thread-proxy ──▶ Slac
                                         in-memory state)      chat.update, bot token
 ```
 
-## Status
-
-Designed and planned; **build not started**.
+## Design
 
 - Design: [`docs/design.md`](docs/design.md)
-- Implementation plan (TDD, task-by-task): [`docs/plan.md`](docs/plan.md)
 
 ## Build
 
-See `docs/plan.md`. Tasks 1–9 (this repo) build the service; Tasks 10–12 (deploy +
-HyperDX wiring) live in the `k8s-dobbolab` repo and need cluster/HyperDX access.
-
 Conventions: Go, module `github.com/dobbo-ca/alert-thread-proxy`, image
 `ghcr.io/dobbo-ca/containers/alert-thread-proxy`, no third-party Go deps, injected clock,
-single replica. See `CLAUDE.md`.
+single replica.

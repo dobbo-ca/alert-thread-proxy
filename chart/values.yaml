@@ -38,14 +38,14 @@ slackBotToken:
 
 # Optionally have THIS chart render the ESO ExternalSecret that materializes the
 # Secret referenced above from AWS SSM. Disabled by default: the design manages
-# ESO separately in k8s-dobbolab. Enabling requires the External Secrets
+# ESO separately. Enabling requires the External Secrets
 # Operator CRDs to be installed in the cluster.
 externalSecret:
   enabled: false
   secretStoreRef:
     name: aws-parameterstore
     kind: ClusterSecretStore
-  remoteKey: /dobbolab/eso/alert-thread-proxy/slack-bot-token
+  remoteKey: /example/eso/alert-thread-proxy/slack-bot-token
   refreshInterval: 1h
 
 service:
