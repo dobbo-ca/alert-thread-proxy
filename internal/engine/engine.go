@@ -27,7 +27,7 @@ type Engine struct {
 
 	incidents map[string]*Incident
 
-	// storm state (populated in Task 7)
+	// storm state
 	stormWindow []time.Time
 	storm       *stormState
 }
