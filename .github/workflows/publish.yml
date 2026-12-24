@@ -11,9 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  # A release tag runs the tests first. A push to main does not: /ci tested the PR.
+  # Nothing is published untested: main has no ruleset, so a push may skip /ci.
   test:
-    if: github.ref_type == 'tag'
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ github.sha }}
