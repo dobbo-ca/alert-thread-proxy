@@ -1,0 +1,78 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+    # Not evaluated for tags: every version tag publishes.
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # A release tag runs the tests first. A push to main does not: /ci tested the PR.
+  test:
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.sha }}
+
+  image:
+    needs: test
+    if: ${{ !cancelled() && !failure() }}
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        id: meta
+        with:
+          images: ghcr.io/dobbo-ca/containers/alert-thread-proxy
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  chart:
+    needs: test
+    if: ${{ !cancelled() && !failure() && github.ref_type == 'tag' }}
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.16.4
+
+      # Publish the chart to GHCR as an OCI artifact on version tags only, so the
+      # chart version tracks the release tag. Lands at
+      # ghcr.io/dobbo-ca/charts/alert-thread-proxy:<version>.
+      - name: Publish chart to GHCR (tags only)
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "$GHCR_TOKEN" | helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin
+          helm package chart/ --version "$VERSION" --app-version "$VERSION"
+          helm push "alert-thread-proxy-${VERSION}.tgz" oci://ghcr.io/dobbo-ca/charts
